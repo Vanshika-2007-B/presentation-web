@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SlideForge — Presentation Maker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%2338bdf8'/><rect x='22' y='30' width='56' height='10' rx='5' fill='white'/><rect x='22' y='50' width='40' height='8' rx='4' fill='white' opacity='.7'/></svg>">
+<style>
+  :root{
+    --ui-bg:#0b1220; --ui-panel:#111c30; --ui-panel2:#16233c; --ui-border:#22314f;
+    --ui-text:#e2e8f0; --ui-muted:#8fa3c0; --ui-accent:#38bdf8; --ui-accent2:#818cf8;
+    --danger:#f87171; --radius:12px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--ui-bg); color:var(--ui-text); display:flex; flex-direction:column; overflow:hidden;
+  }
+  button{font-family:inherit; cursor:pointer; border:none; background:none; color:inherit;}
+  input,select{font-family:inherit;}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex; align-items:center; gap:10px; padding:10px 16px;
+    background:var(--ui-panel); border-bottom:1px solid var(--ui-border); flex-wrap:wrap; z-index:20;
+  }
+  .logo{display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; letter-spacing:.3px;}
+  .logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--ui-accent),var(--ui-accent2));
+    display:flex;align-items:center;justify-content:center;flex:none;}
+  .logo .mark svg{width:20px;height:20px;}
+  .logo span{background:linear-gradient(90deg,var(--ui-accent),var(--ui-accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  #deck-title{
+    font-size:15px; font-weight:600; padding:7px 12px; border-radius:8px; min-width:160px; max-width:320px;
+    outline:none; border:1px solid transparent; white-space:nowrap; overflow:hidden;
+  }
+  #deck-title:hover{border-color:var(--ui-border);}
+  #deck-title:focus{border-color:var(--ui-accent); background:var(--ui-panel2);}
+  .spacer{flex:1;}
+  .btn{
+    display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:9px;
+    background:var(--ui-panel2); border:1px solid var(--ui-border); font-size:13.5px; font-weight:600;
+    transition:background .15s, transform .1s; white-space:nowrap;
+  }
+  .btn:hover{background:#1d2f4f;}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:linear-gradient(135deg,var(--ui-accent),var(--ui-accent2)); color:#06121f; border:none;}
+  .btn.primary:hover{filter:brightness(1.1);}
+  .btn.danger:hover{background:#3a1d24; color:var(--danger); border-color:#5b2733;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .btn svg{width:15px;height:15px;flex:none;}
+  .menu-wrap{position:relative;}
+  .menu{
+    position:absolute; top:calc(100% + 6px); right:0; min-width:190px; background:var(--ui-panel2);
+    border:1px solid var(--ui-border); border-radius:10px; padding:6px; box-shadow:0 14px 34px rgba(0,0,0,.5);
+    display:none; z-index:50;
+  }
+  .menu.open{display:block;}
+  .menu button{display:flex; width:100%; align-items:center; gap:9px; padding:9px 11px; border-radius:7px; font-size:13.5px; text-align:left;}
+  .menu button:hover{background:#22365c;}
+  .menu button svg{width:15px;height:15px;}
+  .saved{font-size:12px; color:var(--ui-muted); display:flex; align-items:center; gap:6px;}
+  .saved .dot{width:8px;height:8px;border-radius:50%;background:#34d399;}
+
+  /* ---------- Layout ---------- */
+  main{flex:1; display:flex; min-height:0;}
+  #thumbs{
+    width:232px; flex:none; background:var(--ui-panel); border-right:1px solid var(--ui-border);
+    overflow-y:auto; padding:14px 12px; display:flex; flex-direction:column; gap:12px;
+  }
+  .thumb{border:2px solid transparent; border-radius:10px; padding:5px; cursor:pointer; position:relative; transition:border-color .15s;}
+  .thumb:hover{border-color:var(--ui-border);}
+  .thumb.active{border-color:var(--ui-accent); background:var(--ui-panel2);}
+  .thumb .frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:6px; overflow:hidden; background:#000; pointer-events:none;}
+  .thumb .num{
+    position:absolute; top:9px; left:9px; background:rgba(0,0,0,.65); color:#fff; font-size:11px; font-weight:700;
+    padding:2px 8px; border-radius:20px; z-index:2;
+  }
+  .thumb .label{font-size:12px; color:var(--ui-muted); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px;}
+
+  #stage-wrap{flex:1; display:flex; flex-direction:column; min-width:0; background:
+    radial-gradient(circle at 1px 1px, #1c2c4a 1px, transparent 0) 0 0/26px 26px, var(--ui-bg);}
+  #stage{flex:1; display:flex; align-items:center; justify-content:center; padding:26px; min-height:0;}
+  #canvas-frame{position:relative; box-shadow:0 24px 60px rgba(0,0,0,.55); border-radius:6px;}
+  #slide-bar{
+    display:flex; align-items:center; gap:8px; padding:10px 16px; background:var(--ui-panel);
+    border-top:1px solid var(--ui-border); flex-wrap:wrap;
+  }
+  #slide-bar .count{font-size:13px; color:var(--ui-muted); font-weight:600; margin-right:6px;}
+  #slide-bar .group{display:flex; gap:6px; align-items:center;}
+  #slide-bar .sep{width:1px; height:22px; background:var(--ui-border); margin:0 6px;}
+  .hint{font-size:12px; color:var(--ui-muted); margin-left:auto;}
+  kbd{background:var(--ui-panel2); border:1px solid var(--ui-border); border-bottom-width:2px; border-radius:5px; padding:1px 6px; font-size:11px; font-family:inherit;}
+
+  /* ---------- Props panel ---------- */
+  #props{
+    width:264px; flex:none; background:var(--ui-panel); border-left:1px solid var(--ui-border);
+    overflow-y:auto; padding:16px 14px; display:flex; flex-direction:column; gap:20px;
+  }
+  #props h3{font-size:11px; text-transform:uppercase; letter-spacing:1.2px; color:var(--ui-muted); margin-bottom:10px;}
+  .layout-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .layout-btn{
+    display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px; border-radius:10px;
+    background:var(--ui-panel2); border:1.5px solid var(--ui-border); font-size:11.5px; font-weight:600; color:var(--ui-muted);
+  }
+  .layout-btn:hover{border-color:var(--ui-accent); color:var(--ui-text);}
+  .layout-btn.active{border-color:var(--ui-accent); color:var(--ui-accent); background:#12263f;}
+  .layout-btn svg{width:34px;height:24px;}
+  .theme-row{display:flex; flex-wrap:wrap; gap:9px;}
+  .swatch{width:38px;height:38px;border-radius:50%; border:3px solid transparent; cursor:pointer; position:relative; flex:none;}
+  .swatch:hover{transform:scale(1.1);}
+  .swatch.active{border-color:var(--ui-accent);}
+  .field label{display:block; font-size:12px; color:var(--ui-muted); margin-bottom:6px; font-weight:600;}
+  .field input[type="text"], .field input[type="url"]{
+    width:100%; padding:9px 11px; border-radius:8px; background:var(--ui-panel2); border:1px solid var(--ui-border);
+    color:var(--ui-text); font-size:13px; outline:none;
+  }
+  .field input:focus{border-color:var(--ui-accent);}
+  .color-row{display:flex; align-items:center; gap:10px;}
+  .color-row input[type="color"]{width:44px;height:34px;border:none;border-radius:8px;background:none;cursor:pointer;padding:0;}
+  .color-row .reset{font-size:12px; color:var(--ui-accent); font-weight:600;}
+  .color-row .reset:hover{text-decoration:underline;}
+  .img-preview{width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:8px; margin-top:8px; background:var(--ui-panel2); display:none;}
+
+  /* ---------- Slides (1280x720 design space) ---------- */
+  .slide{
+    width:1280px; height:720px; position:absolute; top:0; left:0; transform-origin:top left;
+    overflow:hidden; font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  .slide-inner{width:100%; height:100%; padding:84px 96px; display:flex; flex-direction:column; position:relative; z-index:1;}
+  .slide .accent-bar{width:96px; height:8px; border-radius:4px; margin-bottom:34px;}
+  .slide h1{font-size:84px; line-height:1.08; font-weight:800; letter-spacing:-1px; outline:none;}
+  .slide h2{font-size:56px; line-height:1.12; font-weight:800; letter-spacing:-.5px; outline:none; margin-bottom:30px;}
+  .slide .subtitle{font-size:30px; line-height:1.45; outline:none;}
+  .slide .body{font-size:27px; line-height:1.55; outline:none; white-space:pre-line;}
+  .slide .bullets{list-style:none; display:flex; flex-direction:column; gap:20px;}
+  .slide .bullets li{font-size:29px; line-height:1.45; padding-left:44px; position:relative; outline:none;}
+  .slide .bullets li::before{content:''; position:absolute; left:0; top:16px; width:16px; height:16px; border-radius:5px;}
+  .slide .cols{display:flex; gap:56px; flex:1;}
+  .slide .col{flex:1; font-size:26px; line-height:1.55; white-space:pre-line; outline:none;
+    background:rgba(255,255,255,.06); border-radius:18px; padding:34px 38px;}
+  .slide .quote-text{font-size:52px; line-height:1.35; font-weight:700; outline:none; white-space:pre-line;}
+  .slide .quote-author{font-size:26px; margin-top:36px; outline:none;}
+  .slide .img-row{display:flex; gap:56px; flex:1; align-items:center; min-height:0;}
+  .slide .img-box{flex:1.1; height:100%; max-height:520px; border-radius:20px; overflow:hidden; display:flex; align-items:center; justify-content:center;}
+  .slide .img-box img{width:100%; height:100%; object-fit:cover;}
+  .slide .img-placeholder{text-align:center; font-size:22px; padding:20px;}
+  .slide .img-side{flex:1;}
+  .slide .section-num{font-size:150px; font-weight:800; line-height:1; opacity:.22; position:absolute; right:70px; bottom:30px;}
+  .slide .slide-no{position:absolute; right:34px; bottom:22px; font-size:15px; font-weight:600; opacity:.55; z-index:2;}
+  .slide [contenteditable]{cursor:text; border-radius:6px;}
+  .slide [contenteditable]:focus{outline:2px dashed rgba(255,255,255,.35); outline-offset:6px;}
+  .slide [contenteditable]:empty::before{content:attr(data-placeholder); opacity:.45; pointer-events:none;}
+
+  /* ---------- Presenter ---------- */
+  #presenter{position:fixed; inset:0; background:#000; z-index:100; display:none;}
+  #presenter.on{display:block;}
+  #present-stage{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;}
+  #present-frame{position:relative; box-shadow:0 0 80px rgba(0,0,0,.9);}
+  #presenter .p-ui{position:absolute; left:0; right:0; bottom:0; padding:18px 26px; display:flex; align-items:center; gap:16px;
+    background:linear-gradient(transparent, rgba(0,0,0,.75)); color:#cbd5e1; font-size:14px; transition:opacity .4s;}
+  #presenter .p-ui.hidden{opacity:0; pointer-events:none;}
+  #presenter .p-bar{position:absolute; left:0; bottom:0; height:4px; background:linear-gradient(90deg,var(--ui-accent),var(--ui-accent2)); transition:width .3s;}
+  #presenter .p-btn{background:rgba(255,255,255,.12); border-radius:8px; padding:8px 12px; font-size:13px; font-weight:600; color:#fff;}
+  #presenter .p-btn:hover{background:rgba(255,255,255,.25);}
+  #presenter .p-count{font-weight:700; color:#fff;}
+  .p-zone{position:absolute; top:0; bottom:0; width:22%; cursor:pointer; z-index:5;}
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed; bottom:26px; left:50%; transform:translate(-50%, 20px); background:var(--ui-panel2);
+    border:1px solid var(--ui-border); color:var(--ui-text); padding:11px 20px; border-radius:10px; font-size:13.5px;
+    font-weight:600; opacity:0; pointer-events:none; transition:all .25s; z-index:200; box-shadow:0 12px 30px rgba(0,0,0,.5);
+  }
+  #toast.show{opacity:1; transform:translate(-50%,0);}
+
+  /* ---------- Print (PDF export) ---------- */
+  #print-area{display:none;}
+  @media print{
+    body *{visibility:hidden !important;}
+    #print-area, #print-area *{visibility:visible !important;}
+    #print-area{display:block !important; position:absolute; inset:0;}
+    #print-area .print-slide{position:relative; width:13.333in; height:7.5in; page-break-after:always; overflow:hidden;}
+    #print-area .print-slide .slide{position:relative; transform:none !important;}
+    @page{size:13.333in 7.5in; margin:0;}
+  }
+
+  @media (max-width:1100px){ #props{display:none;} }
+  @media (max-width:760px){ #thumbs{width:150px;} .hint{display:none;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" fill="white"/><rect x="6" y="7.5" width="9" height="2.2" rx="1.1" fill="#38bdf8"/><rect x="6" y="11" width="6" height="2" rx="1" fill="#818cf8"/><rect x="9" y="19" width="6" height="2" rx="1" fill="white" opacity=".7"/></svg></div>
+    <span>SlideForge</span>
+  </div>
+  <div id="deck-title" contenteditable="true" data-placeholder="Deck title" spellcheck="false"></div>
+  <div class="spacer"></div>
+  <div class="saved"><span class="dot"></span><span id="saved-label">Saved</span></div>
+  <button class="btn" id="btn-undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+  <button class="btn" id="btn-redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button>
+  <button class="btn" id="btn-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New Slide</button>
+  <button class="btn primary" id="btn-present"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Present</button>
+  <div class="menu-wrap">
+    <button class="btn" id="btn-export">Export<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="menu" id="export-menu">
+      <button data-export="pdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>PDF (print)</button>
+      <button data-export="html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>Web page (.html)</button>
+      <button data-export="json"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>Deck data (.json)</button>
+    </div>
+  </div>
+  <button class="btn" id="btn-import">Import</button>
+  <button class="btn danger" id="btn-new">New Deck</button>
+</header>
+
+<main>
+  <aside id="thumbs"></aside>
+
+  <section id="stage-wrap">
+    <div id="stage"><div id="canvas-frame"></div></div>
+    <div id="slide-bar">
+      <span class="count" id="slide-count"></span>
+      <div class="group">
+        <button class="btn" id="btn-left" title="Move slide earlier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="btn" id="btn-right" title="Move slide later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <div class="sep"></div>
+      <div class="group">
+        <button class="btn" id="btn-dup">Duplicate</button>
+        <button class="btn danger" id="btn-del">Delete</button>
+      </div>
+      <span class="hint">Click text to edit · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> present</span>
+    </div>
+  </section>
+
+  <aside id="props">
+    <div>
+      <h3>Slide layout</h3>
+      <div class="layout-grid" id="layout-grid"></div>
+    </div>
+    <div>
+      <h3>Theme</h3>
+      <div class="theme-row" id="theme-row"></div>
+    </div>
+    <div>
+      <h3>Slide background</h3>
+      <div class="color-row">
+        <input type="color" id="bg-color" value="#0f172a">
+        <button class="reset" id="bg-reset">Use theme</button>
+      </div>
+    </div>
+    <div class="field" id="img-field" style="display:none">
+      <h3>Image</h3>
+      <label for="img-url">Image URL</label>
+      <input type="url" id="img-url" placeholder="https://…">
+      <img class="img-preview" id="img-preview" alt="">
+    </div>
+    <div>
+      <h3>About</h3>
+      <p style="font-size:12.5px;color:var(--ui-muted);line-height:1.6">
+        Your deck auto-saves in this browser. Export to PDF for sharing, or as a standalone web page with arrow-key navigation.
+      </p>
+    </div>
+  </aside>
+</main>
+
+<div id="presenter">
+  <div id="present-stage"><div id="present-frame"></div></div>
+  <div class="p-zone" id="zone-prev" style="left:0"></div>
+  <div class="p-zone" id="zone-next" style="right:0"></div>
+  <div class="p-ui" id="p-ui">
+    <button class="p-btn" id="p-close">✕ Exit (Esc)</button>
+    <span class="p-count" id="p-count"></span>
+    <span style="margin-left:auto">← → navigate · click sides · Esc to exit</span>
+  </div>
+  <div class="p-bar" id="p-bar"></div>
+</div>
+
+<div id="print-area"></div>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script>
+/* ============================== Data ============================== */
+const DESIGN_W = 1280, DESIGN_H = 720;
+
+const THEMES = {
+  midnight:{ name:'Midnight', bg:'#0f172a', text:'#f8fafc', accent:'#38bdf8', muted:'#94a3b8' },
+  paper:   { name:'Paper',    bg:'#ffffff', text:'#0f172a', accent:'#2563eb', muted:'#64748b' },
+  sunset:  { name:'Sunset',   bg:'#2d1b2e', text:'#fff7ed', accent:'#fb923c', muted:'#d8a7b1' },
+  ocean:   { name:'Ocean',    bg:'#082f49', text:'#f0f9ff', accent:'#22d3ee', muted:'#7dd3fc' },
+  forest:  { name:'Forest',   bg:'#052e16', text:'#f0fdf4', accent:'#4ade80', muted:'#86efac' },
+  mono:    { name:'Mono',     bg:'#111111', text:'#f5f5f5', accent:'#ffffff', muted:'#a3a3a3' },
+};
+
+const LAYOUTS = [
+  { id:'title',     name:'Title',        icon:'<rect x="3" y="5" width="18" height="4" rx="1"/><rect x="7" y="13" width="10" height="2.5" rx="1.2"/>' },
+  { id:'title-text',name:'Title + Text', icon:'<rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="12" width="18" height="2.5" rx="1.2"/><rect x="3" y="17" width="12" height="2.5" rx="1.2"/>' },
+  { id:'bullets',   name:'Bullets',      icon:'<rect x="3" y="4" width="18" height="4" rx="1"/><circle cx="5" cy="14" r="1.6"/><rect x="9" y="12.8" width="12" height="2.4" rx="1.2"/><circle cx="5" cy="19" r="1.6"/><rect x="9" y="17.8" width="9" height="2.4" rx="1.2"/>' },
+  { id:'two-col',   name:'Two Columns',  icon:'<rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="12" width="8" height="8" rx="1.5"/><rect x="13" y="12" width="8" height="8" rx="1.5"/>' },
+  { id:'image-text',name:'Image + Text', icon:'<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="4" rx="1"/><rect x="13" y="11" width="8" height="2.5" rx="1.2"/><rect x="13" y="16" width="6" height="2.5" rx="1.2"/>' },
+  { id:'quote',     name:'Quote',        icon:'<path d="M6 8c-1.5 1-2.5 2.6-2.5 5v3h5v-5H6.2c.2-1.2 1-2.1 2-2.7L6 8zm9 0c-1.5 1-2.5 2.6-2.5 5v3h5v-5h-2.3c.2-1.2 1-2.1 2-2.7L15 8z"/>' },
+  { id:'section',   name:'Section',      icon:'<rect x="3" y="8" width="18" height="8" rx="2"/>' },
+];
+
+let uidC = 1;
+const uid = () => 's' + (uidC++) + '_' + Date.now().toString(36);
+
+function newSlide(layout){
+  const base = { id:uid(), layout:layout||'title-text', title:'', subtitle:'', body:'', bullets:['First point','Second point','Third point'],
+                 col1:'', col2:'', quote:'', author:'', image:'', bg:'' };
+  if(layout==='title'){ base.title='Presentation Title'; base.subtitle='Subtitle or tagline'; }
+  if(layout==='title-text'){ base.title='Slide Title'; base.body='Write your content here. Click any text to edit it directly on the slide.'; }
+  if(layout==='bullets'){ base.title='Key Points'; }
+  if(layout==='two-col'){ base.title='Two Columns'; base.col1='Left column text…'; base.col2='Right column text…'; }
+  if(layout==='image-text'){ base.title='Image Slide'; base.body='Add an image URL in the side panel, then write your caption here.'; }
+  if(layout==='quote'){ base.quote='“The best way to predict the future is to invent it.”'; base.author='— Alan Kay'; }
+  if(layout==='section'){ base.title='Section Title'; }
+  return base;
+}
+
+function sampleDeck(){
+  return {
+    title:'The Future of Remote Work',
+    theme:'midnight',
+    current:0,
+    slides:[
+      { ...newSlide('title'), title:'The Future of\nRemote Work', subtitle:'How distributed teams are reshaping the way we build, meet, and ship.' },
+      { ...newSlide('title-text'), title:'Why it matters', body:'Remote work is no longer a perk — it is the default for knowledge teams.\n\nCompanies that embrace it hire from everywhere, cut costs, and keep people longer.' },
+      { ...newSlide('bullets'), title:'What the data says', bullets:['78% of employees want hybrid or fully remote','Distributed teams report 25% higher retention','Async-first companies ship 2× faster','Office costs down an average of 30%'] },
+      { ...newSlide('two-col'), title:'Pros & cons', col1:'✓ Hire top talent anywhere\n✓ Lower overhead\n✓ Happier, focused teams', col2:'✕ Time-zone friction\n✕ Culture needs intent\n✕ Onboarding takes care' },
+      { ...newSlide('image-text'), title:'The async playbook', body:'Write it down. Default to async. Meet only when it matters.\n\nTools: docs, Loom, Slack threads, and a weekly live sync.' },
+      { ...newSlide('quote'), quote:'“The best way to predict the future is to invent it.”', author:'— Alan Kay' },
+      { ...newSlide('section'), title:'What\'s next' },
+    ]
+  };
+}
+
+/* ============================== State ============================== */
+let state;
+const LS_KEY = 'slideforge-deck-v1';
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ state = JSON.parse(raw); if(state && Array.isArray(state.slides) && state.slides.length) return; }
+  }catch(e){}
+  state = sampleDeck();
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  const el = document.getElementById('saved-label');
+  el.textContent = 'Saved ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+}
+
+/* Undo / redo */
+let past = [], future = [], historyTimer = null;
+const snap = () => JSON.stringify(state);
+function commit(immediate){
+  clearTimeout(historyTimer);
+  const doPush = () => { past.push(snap()); if(past.length > 60) past.shift(); future = []; updateUndoBtns(); };
+  if(immediate) doPush(); else historyTimer = setTimeout(doPush, 600);
+}
+function undo(){
+  if(!past.length) return;
+  future.push(snap()); state = JSON.parse(past.pop()); save(); renderAll(); updateUndoBtns();
+}
+function redo(){
+  if(!future.length) return;
+  past.push(snap()); state = JSON.parse(future.pop()); save(); renderAll(); updateUndoBtns();
+}
+function updateUndoBtns(){
+  document.getElementById('btn-undo').disabled = !past.length;
+  document.getElementById('btn-redo').disabled = !future.length;
+}
+
+/* ============================== Slide rendering ============================== */
+function themeOf(){ return THEMES[state.theme] || THEMES.midnight; }
+function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function slideHTML(slide, opts){
+  const editable = !!(opts && opts.editable);
+  const showNo = !(opts && opts.hideNo);
+  const t = themeOf();
+  const bg = slide.bg || t.bg;
+  const ed = (field, ph) => editable ? ` contenteditable="true" spellcheck="false" data-field="${field}" data-placeholder="${ph}"` : '';
+  const bullets = (slide.bullets && slide.bullets.length ? slide.bullets : ['']);
+  let inner = '';
+
+  switch(slide.layout){
+    case 'title':
+      inner = `<div class="slide-inner" style="align-items:center;justify-content:center;text-align:center">
+        <div class="accent-bar" style="background:${t.accent}"></div>
+        <h1${ed('title','Title')}>${esc(slide.title)}</h1>
+        <p class="subtitle" style="color:${t.muted};margin-top:26px;max-width:900px"${ed('subtitle','Subtitle')}>${esc(slide.subtitle)}</p>
+      </div>`; break;
+    case 'title-text':
+      inner = `<div class="slide-inner">
+        <div class="accent-bar" style="background:${t.accent}"></div>
+        <h2${ed('title','Title')}>${esc(slide.title)}</h2>
+        <p class="body"${ed('body','Write here…')}>${esc(slide.body)}</p>
+      </div>`; break;
+    case 'bullets':
+      inner = `<div class="slide-inner">
+        <div class="accent-bar" style="background:${t.accent}"></div>
+        <h2${ed('title','Title')}>${esc(slide.title)}</h2>
+        <ul class="bullets">${bullets.map(b=>`<li${ed('bullets','Point…')}>${esc(b)}</li>`).join('')}</ul>
+      </div>`; break;
+    case 'two-col':
+      inner = `<div class="slide-inner">
+        <div class="accent-bar" style="background:${t.accent}"></div>
+        <h2${ed('title','Title')}>${esc(slide.title)}</h2>
+        <div class="cols">
+          <div class="col"${ed('col1','Left column…')}>${esc(slide.col1)}</div>
+          <div class="col"${ed('col2','Right column…')}>${esc(slide.col2)}</div>
+        </div>
+      </div>`; break;
+    case 'image-text': {
+      const img = slide.image
+        ? `<img src="${esc(slide.image)}" alt="" onerror="this.style.display='none'">`
+        : `<div class="img-placeholder" style="color:${t.muted}">🖼<br>Add an image URL in the side panel</div>`;
+      inner = `<div class="slide-inner">
+        <div class="img-row">
+          <div class="img-box" style="background:rgba(255,255,255,.07)">${img}</div>
+          <div class="img-side">
+            <div class="accent-bar" style="background:${t.accent}"></div>
+            <h2${ed('title','Title')}>${esc(slide.title)}</h2>
+            <p class="body"${ed('body','Write here…')}>${esc(slide.body)}</p>
+          </div>
+        </div>
+      </div>`; break; }
+    case 'quote':
+      inner = `<div class="slide-inner" style="justify-content:center">
+        <div class="accent-bar" style="background:${t.accent}"></div>
+        <p class="quote-text"${ed('quote','Your quote…')}>${esc(slide.quote)}</p>
+        <p class="quote-author" style="color:${t.muted}"${ed('author','— Author')}>${esc(slide.author)}</p>
+      </div>`; break;
+    case 'section':
+      inner = `<div class="slide-inner" style="align-items:center;justify-content:center;text-align:center">
+        <div class="accent-bar" style="background:${t.accent};margin-bottom:40px"></div>
+        <h1 style="font-size:96px"${ed('title','Section Title')}>${esc(slide.title)}</h1>
+      </div>`; break;
+    default:
+      inner = `<div class="slide-inner"><h2${ed('title','Title')}>${esc(slide.title)}</h2></div>`;
+  }
+
+  const num = state.slides.indexOf(slide) + 1;
+  return `<div class="slide" style="background:${bg};color:${t.text}">
+    ${inner}
+    ${showNo ? `<div class="slide-no" style="color:${t.muted}">${num} / ${state.slides.length}</div>` : ''}
+    <style>.slide .bullets li::before{background:${t.accent}}</style>
+  </div>`;
+}
+
+/* ============================== Editor rendering ============================== */
+const $ = id => document.getElementById(id);
+const cur = () => state.slides[state.current];
+
+function renderThumbs(){
+  const box = $('thumbs');
+  box.innerHTML = state.slides.map((s,i)=>`
+    <div class="thumb ${i===state.current?'active':''}" data-i="${i}">
+      <div class="frame"><div class="thumb-slide" style="position:absolute;top:0;left:0;transform-origin:top left">${slideHTML(s,{hideNo:true})}</div></div>
+      <span class="num">${i+1}</span>
+      <div class="label">${esc(s.title || s.quote || 'Untitled')}</div>
+    </div>`).join('');
+  box.querySelectorAll('.thumb').forEach(el=>{
+    el.addEventListener('click', ()=>{ state.current = +el.dataset.i; save(); renderAll(); });
+  });
+  fitThumbs();
+}
+function fitThumbs(){
+  document.querySelectorAll('.thumb .frame').forEach(f=>{
+    const w = f.clientWidth; if(!w) return;
+    const s = f.querySelector('.thumb-slide');
+    s.style.transform = `scale(${w/DESIGN_W})`;
+  });
+}
+
+function renderCanvas(){
+  const frame = $('canvas-frame');
+  frame.innerHTML = slideHTML(cur(), {editable:true});
+  const slide = frame.querySelector('.slide');
+  if(slide) slide.style.transformOrigin = 'top left';
+  fitCanvas();
+}
+function fitCanvas(){
+  const stage = $('stage'), frame = $('canvas-frame');
+  const availW = stage.clientWidth - 52, availH = stage.clientHeight - 52;
+  const w = Math.max(280, Math.min(availW, availH * 16/9));
+  frame.style.width = w + 'px';
+  frame.style.height = (w * 9/16) + 'px';
+  const slide = frame.querySelector('.slide');
+  if(slide) slide.style.transform = `scale(${w/DESIGN_W})`;
+}
+
+function renderProps(){
+  const s = cur();
+  $('layout-grid').innerHTML = LAYOUTS.map(l=>`
+    <button class="layout-btn ${s.layout===l.id?'active':''}" data-layout="${l.id}">
+      <svg viewBox="0 0 24 24" fill="currentColor">${l.icon}</svg>${l.name}
+    </button>`).join('');
+  $('layout-grid').querySelectorAll('.layout-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{ commit(true); s.layout = b.dataset.layout; save(); renderAll(); });
+  });
+  $('theme-row').innerHTML = Object.entries(THEMES).map(([id,t])=>`
+    <div class="swatch ${state.theme===id?'active':''}" data-theme="${id}" title="${t.name}"
+      style="background:linear-gradient(135deg, ${t.bg} 55%, ${t.accent} 55%)"></div>`).join('');
+  $('theme-row').querySelectorAll('.swatch').forEach(el=>{
+    el.addEventListener('click', ()=>{ commit(true); state.theme = el.dataset.theme; save(); renderAll(); });
+  });
+  $('bg-color').value = s.bg || themeOf().bg;
+  $('img-field').style.display = s.layout==='image-text' ? 'block' : 'none';
+  if(s.layout==='image-text'){
+    $('img-url').value = s.image || '';
+    const pv = $('img-preview');
+    if(s.image){ pv.src = s.image; pv.style.display='block'; } else pv.style.display='none';
+  }
+}
+
+function renderBar(){
+  $('slide-count').textContent = `Slide ${state.current+1} of ${state.slides.length}`;
+  $('btn-left').disabled = state.current===0;
+  $('btn-right').disabled = state.current===state.slides.length-1;
+  $('btn-del').disabled = state.slides.length<=1;
+}
+
+function renderAll(){
+  $('deck-title').textContent = state.title;
+  renderThumbs(); renderCanvas(); renderProps(); renderBar(); updateUndoBtns();
+}
+
+/* ============================== Editing ============================== */
+$('canvas-frame').addEventListener('input', e=>{
+  const el = e.target.closest('[data-field]');
+  if(!el) return;
+  const s = cur();
+  if(el.dataset.field === 'bullets'){
+    s.bullets = [...el.parentElement.querySelectorAll('li')].map(li=>li.innerText.replace(/\n+$/,''));
+  } else {
+    s[el.dataset.field] = el.innerText.replace(/\n+$/,'');
+  }
+  save(); commit(false); renderThumbs(); renderBar();
+});
+$('canvas-frame').addEventListener('keydown', e=>{
+  if(e.key === 'Enter' && e.target.dataset.field === 'title'){ e.preventDefault(); e.target.blur(); }
+});
+$('deck-title').addEventListener('input', e=>{
+  state.title = e.target.innerText.replace(/\n+$/,''); save(); commit(false);
+});
+$('bg-color').addEventListener('input', e=>{ cur().bg = e.target.value; save(); commit(false); renderCanvas(); renderThumbs(); });
+$('bg-reset').addEventListener('click', ()=>{ commit(true); cur().bg=''; save(); renderAll(); });
+$('img-url').addEventListener('input', e=>{
+  cur().image = e.target.value.trim(); save(); commit(false); renderCanvas(); renderThumbs();
+  const pv = $('img-preview');
+  if(cur().image){ pv.src = cur().image; pv.style.display='block'; } else pv.style.display='none';
+});
+
+/* ============================== Slide ops ============================== */
+$('btn-add').addEventListener('click', ()=>{
+  commit(true);
+  state.slides.splice(state.current+1, 0, newSlide('title-text'));
+  state.current++; save(); renderAll();
+  toast('Slide added');
+});
+$('btn-dup').addEventListener('click', ()=>{
+  commit(true);
+  const copy = JSON.parse(JSON.stringify(cur())); copy.id = uid();
+  state.slides.splice(state.current+1, 0, copy);
+  state.current++; save(); renderAll(); toast('Slide duplicated');
+});
+$('btn-del').addEventListener('click', ()=>{
+  if(state.slides.length<=1) return;
+  commit(true);
+  state.slides.splice(state.current,1);
+  state.current = Math.max(0, state.current-1);
+  save(); renderAll(); toast('Slide deleted');
+});
+$('btn-left').addEventListener('click', ()=>moveSlide(-1));
+$('btn-right').addEventListener('click', ()=>moveSlide(1));
+function moveSlide(d){
+  const i = state.current, j = i + d;
+  if(j<0 || j>=state.slides.length) return;
+  commit(true);
+  [state.slides[i], state.slides[j]] = [state.slides[j], state.slides[i]];
+  state.current = j; save(); renderAll();
+}
+$('btn-undo').addEventListener('click', undo);
+$('btn-redo').addEventListener('click', redo);
+$('btn-new').addEventListener('click', ()=>{
+  if(!confirm('Start a new deck? Your current deck will be replaced.')) return;
+  commit(true);
+  state = { title:'Untitled Presentation', theme:'midnight', current:0, slides:[newSlide('title')] };
+  save(); renderAll(); toast('New deck created');
+});
+
+/* ============================== Presenter ============================== */
+let pIndex = 0, pTimer = null;
+function present(){
+  pIndex = state.current;
+  $('presenter').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  renderPresent(); pokeUI();
+}
+function closePresent(){
+  $('presenter').classList.remove('on');
+  document.body.style.overflow = '';
+  document.removeEventListener('keydown', presentKeys);
+}
+function renderPresent(){
+  const frame = $('present-frame');
+  frame.innerHTML = slideHTML(state.slides[pIndex], {hideNo:true});
+  fitPresent();
+  $('p-count').textContent = `${pIndex+1} / ${state.slides.length}`;
+  $('p-bar').style.width = ((pIndex+1)/state.slides.length*100) + '%';
+}
+function fitPresent(){
+  const frame = $('present-frame');
+  const w = Math.min(window.innerWidth, window.innerHeight * 16/9);
+  frame.style.width = w + 'px'; frame.style.height = (w*9/16) + 'px';
+  const slide = frame.querySelector('.slide');
+  if(slide) slide.style.transform = `scale(${w/DESIGN_W})`;
+}
+function goSlide(i){
+  pIndex = Math.max(0, Math.min(state.slides.length-1, i));
+  renderPresent(); pokeUI();
+}
+function presentKeys(e){
+  if(e.key==='Escape') closePresent();
+  else if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){ e.preventDefault(); goSlide(pIndex+1); }
+  else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){ e.preventDefault(); goSlide(pIndex-1); }
+  else if(e.key==='Home') goSlide(0);
+  else if(e.key==='End') goSlide(state.slides.length-1);
+}
+document.addEventListener('keydown', e=>{
+  if($('presenter').classList.contains('on')){ presentKeys(e); return; }
+  const typing = document.activeElement && (document.activeElement.isContentEditable || ['INPUT','TEXTAREA'].includes(document.activeElement.tagName));
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==='y' || (e.key.toLowerCase()==='z' && e.shiftKey))){ e.preventDefault(); redo(); }
+  else if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !typing){ e.preventDefault(); present(); }
+});
+$('btn-present').addEventListener('click', present);
+$('p-close').addEventListener('click', closePresent);
+$('zone-next').addEventListener('click', ()=>goSlide(pIndex+1));
+$('zone-prev').addEventListener('click', ()=>goSlide(pIndex-1));
+$('presenter').addEventListener('mousemove', pokeUI);
+function pokeUI(){
+  $('p-ui').classList.remove('hidden');
+  clearTimeout(pTimer);
+  pTimer = setTimeout(()=>$('p-ui').classList.add('hidden'), 2600);
+}
+
+/* ============================== Export / import ============================== */
+function download(name, content, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type}));
+  a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+const fileBase = () => (state.title || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'presentation';
+
+$('btn-export').addEventListener('click', e=>{ e.stopPropagation(); $('export-menu').classList.toggle('open'); });
+document.addEventListener('click', ()=>$('export-menu').classList.remove('open'));
+$('export-menu').addEventListener('click', e=>{
+  const kind = e.target.closest('[data-export]')?.dataset.export;
+  if(!kind) return;
+  $('export-menu').classList.remove('open');
+  if(kind==='pdf') exportPDF();
+  if(kind==='html') exportHTML();
+  if(kind==='json') exportJSON();
+});
+
+function exportPDF(){
+  const area = $('print-area');
+  area.innerHTML = state.slides.map(s=>`<div class="print-slide">${slideHTML(s,{hideNo:true})}</div>`).join('');
+  toast('Opening print dialog — choose “Save as PDF”');
+  setTimeout(()=>window.print(), 150);
+}
+
+function exportHTML(){
+  const css = document.querySelector('style').textContent;
+  const slides = state.slides.map(s=>`<div class="exp-slide">${slideHTML(s,{hideNo:true})}</div>`).join('');
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(state.title)}</title><style>${css}
+body{background:#000;margin:0;display:flex;align-items:center;justify-content:center;height:100vh;overflow:hidden}
+.exp-slide{display:none}.exp-slide.on{display:block}
+#exp-frame{position:relative}
+.exp-ui{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);color:#94a3b8;font:13px system-ui;opacity:.7}
+</style></head><body>
+<div id="exp-frame">${slides}</div>
+<div class="exp-ui">← → to navigate</div>
+<script>
+let i=0;const slides=[...document.querySelectorAll('.exp-slide')];
+function show(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));fit();}
+function fit(){const w=Math.min(innerWidth,innerHeight*16/9);const f=document.getElementById('exp-frame');f.style.width=w+'px';f.style.height=(w*9/16)+'px';const s=slides[i].querySelector('.slide');if(s)s.style.transform='scale('+(w/1280)+')';}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')show(i+1);if(e.key==='ArrowLeft')show(i-1);});
+addEventListener('click',e=>show(i+(e.clientX>innerWidth/2?1:-1)));
+addEventListener('resize',fit);show(0);
+<\/script></body></html>`;
+  download(fileBase()+'.html', html, 'text/html');
+  toast('Web page downloaded');
+}
+
+function exportJSON(){
+  download(fileBase()+'.json', JSON.stringify(state, null, 2), 'application/json');
+  toast('Deck data downloaded');
+}
+
+$('btn-import').addEventListener('click', ()=>$('import-file').click());
+$('import-file').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(txt=>{
+    try{
+      const data = JSON.parse(txt);
+      if(!data.slides || !Array.isArray(data.slides)) throw new Error('bad file');
+      commit(true);
+      state = { title:data.title||'Imported Deck', theme:data.theme||'midnight', current:0, slides:data.slides };
+      save(); renderAll(); toast('Deck imported');
+    }catch(err){ toast('Could not import that file'); }
+  });
+  e.target.value = '';
+});
+
+/* ============================== Misc ============================== */
+let toastTimer;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+window.addEventListener('resize', ()=>{ fitCanvas(); fitThumbs(); if($('presenter').classList.contains('on')) fitPresent(); });
+
+load();
+renderAll();
+</script>
+</body>
+</html>
