@@ -166,6 +166,46 @@
   #presenter .p-count{font-weight:700; color:#fff;}
   .p-zone{position:absolute; top:0; bottom:0; width:22%; cursor:pointer; z-index:5;}
 
+  /* ---------- Generator ---------- */
+  #gen-overlay{
+    position:fixed; inset:0; background:rgba(4,10,22,.72); backdrop-filter:blur(3px);
+    display:none; align-items:center; justify-content:center; z-index:150; padding:20px;
+  }
+  #gen-overlay.open{display:flex;}
+  #gen-modal{
+    width:min(680px, 100%); max-height:92vh; overflow-y:auto; background:var(--ui-panel);
+    border:1px solid var(--ui-border); border-radius:16px; padding:24px 26px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6);
+  }
+  .gen-head{display:flex; align-items:center;}
+  #gen-modal h2{font-size:20px; font-weight:800;}
+  #gen-close{margin-left:auto; font-size:16px; color:var(--ui-muted); padding:4px 8px; border-radius:7px;}
+  #gen-close:hover{background:var(--ui-panel2); color:var(--ui-text);}
+  #gen-modal .gen-sub{font-size:13px; color:var(--ui-muted); margin:6px 0 14px; line-height:1.5;}
+  #gen-input{
+    width:100%; min-height:132px; resize:vertical; padding:12px 14px; border-radius:10px;
+    background:var(--ui-panel2); border:1px solid var(--ui-border); color:var(--ui-text);
+    font-size:14px; line-height:1.55; font-family:inherit; outline:none;
+  }
+  #gen-input:focus{border-color:var(--ui-accent);}
+  .gen-presets{display:flex; gap:8px; flex-wrap:wrap; margin:14px 0;}
+  .gen-presets button{
+    padding:7px 13px; border-radius:20px; font-size:12.5px; font-weight:600;
+    background:var(--ui-panel2); border:1px solid var(--ui-border); color:var(--ui-muted);
+  }
+  .gen-presets button:hover{border-color:var(--ui-accent); color:var(--ui-text);}
+  .gen-presets button.active{border-color:var(--ui-accent); color:var(--ui-accent); background:#12263f;}
+  .gen-row{display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin-bottom:16px; font-size:13px;}
+  .gen-row label{display:flex; align-items:center; gap:7px; color:var(--ui-muted); font-weight:600;}
+  .gen-row select{
+    background:var(--ui-panel2); border:1px solid var(--ui-border); color:var(--ui-text);
+    padding:6px 9px; border-radius:7px; font-size:13px; outline:none;
+  }
+  .gen-row input[type="checkbox"]{accent-color:var(--ui-accent); width:15px; height:15px;}
+  .gen-go{width:100%; justify-content:center; padding:12px; font-size:14.5px;}
+  .gen-go.busy{opacity:.7; pointer-events:none;}
+  .gen-hint{font-size:11.5px; color:var(--ui-muted); margin-top:10px; line-height:1.5; text-align:center;}
+
   /* ---------- Toast ---------- */
   #toast{
     position:fixed; bottom:26px; left:50%; transform:translate(-50%, 20px); background:var(--ui-panel2);
@@ -201,6 +241,7 @@
   <div class="saved"><span class="dot"></span><span id="saved-label">Saved</span></div>
   <button class="btn" id="btn-undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
   <button class="btn" id="btn-redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button>
+  <button class="btn" id="btn-generate" title="Generate a deck from a prompt or outline"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14z"/></svg>Generate</button>
   <button class="btn" id="btn-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New Slide</button>
   <button class="btn primary" id="btn-present"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Present</button>
   <div class="menu-wrap">
@@ -260,6 +301,7 @@
     <div>
       <h3>About</h3>
       <p style="font-size:12.5px;color:var(--ui-muted);line-height:1.6">
+        Hit <strong style="color:var(--ui-text)">Generate</strong> to turn a prompt or outline into a deck in seconds, then edit any slide.
         Your deck auto-saves in this browser. Export to PDF for sharing, or as a standalone web page with arrow-key navigation.
       </p>
     </div>
@@ -280,6 +322,31 @@
 
 <div id="print-area"></div>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
+<div id="gen-overlay">
+  <div id="gen-modal" role="dialog" aria-modal="true" aria-labelledby="gen-title">
+    <div class="gen-head">
+      <h2 id="gen-title">✨ Generate a deck</h2>
+      <button id="gen-close" title="Close">✕</button>
+    </div>
+    <p class="gen-sub">Type a topic or paste an outline. SlideForge builds a structured deck you can edit, present, and export — in seconds.</p>
+    <textarea id="gen-input" placeholder="Try: The future of remote work&#10;&#10;Or paste an outline:&#10;Slide 1: Introduction&#10;- Why it matters&#10;- What changed&#10;Slide 2: Key trends&#10;- Async-first teams&#10;- New tools"></textarea>
+    <div class="gen-presets" id="gen-presets">
+      <button data-count="5">Quick · 5</button>
+      <button data-count="8" class="active">Standard · 8</button>
+      <button data-count="10">Pitch · 10</button>
+      <button data-count="12">Lecture · 12</button>
+    </div>
+    <div class="gen-row">
+      <label>Theme <select id="gen-theme"></select></label>
+      <label><input type="checkbox" id="gen-agenda" checked> Agenda</label>
+      <label><input type="checkbox" id="gen-quote" checked> Quote</label>
+      <label><input type="checkbox" id="gen-summary" checked> Summary</label>
+    </div>
+    <button class="btn primary gen-go" id="gen-go">Generate deck</button>
+    <p class="gen-hint">Runs entirely in your browser — no uploads, no waiting. Your prompt never leaves this page.</p>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
@@ -635,6 +702,7 @@ function presentKeys(e){
 }
 document.addEventListener('keydown', e=>{
   if($('presenter').classList.contains('on')){ presentKeys(e); return; }
+  if($('gen-overlay').classList.contains('open')){ if(e.key==='Escape') closeGen(); return; }
   const typing = document.activeElement && (document.activeElement.isContentEditable || ['INPUT','TEXTAREA'].includes(document.activeElement.tagName));
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
   else if((e.ctrlKey||e.metaKey) && (e.key.toLowerCase()==='y' || (e.key.toLowerCase()==='z' && e.shiftKey))){ e.preventDefault(); redo(); }
@@ -721,6 +789,263 @@ $('import-file').addEventListener('change', e=>{
     }catch(err){ toast('Could not import that file'); }
   });
   e.target.value = '';
+});
+
+/* ============================== Prompt → deck generator ============================== */
+const STOPWORDS = new Set(('a,an,the,of,for,to,in,on,with,and,or,about,my,our,your,its,is,are,was,were,how,what,why,when,where,which,make,create,build,give,need,want,please,presentation,presentations,ppt,slides,slide,deck,talk,lecture,report,this,that,these,those,from,at,by,as,be,we,you,they,it,into,over,than,then,also,can,will,should,could,would,there,here').split(','));
+
+function genHash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Math.abs(h); }
+function genClean(s){ return String(s ?? '').replace(/\s+/g,' ').trim(); }
+function genTitleCase(s){ return String(s ?? '').replace(/\b[a-z]/g, c=>c.toUpperCase()); }
+function genKeywords(text, n){
+  const freq = new Map();
+  String(text ?? '').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/)
+    .filter(w=>w.length>2 && !STOPWORDS.has(w))
+    .forEach(w=>{ freq.set(w, (freq.get(w)||0)+1); });
+  // Higher count first; ties keep the order the words appear in the prompt.
+  return [...freq.entries()]
+    .map((e,i)=>({w:e[0], c:e[1], i}))
+    .sort((a,b)=> b.c-a.c || a.i-b.i)
+    .slice(0, n||4).map(e=>e.w);
+}
+function genTopicLabel(text){
+  const first = genClean(String(text ?? '').split('\n')[0]);
+  if(first.length && first.length <= 64) return first.replace(/[.!?,;:]+$/,'');
+  const kw = genKeywords(text, 3);
+  return kw.length ? genTitleCase(kw.join(' ')) : 'This Topic';
+}
+function genSubtitle(text){
+  const kw = genKeywords(text, 3);
+  if(kw.length) return `A concise, ready-to-present briefing on ${kw.join(', ')}.`;
+  return 'A concise, ready-to-present briefing generated from your prompt.';
+}
+
+const GEN_SECTIONS = [
+  { title:'What it is', body:[
+    '{T} is best understood as a set of ideas, forces, and choices shaping this space.',
+    'It sits at the intersection of people, process, and technology.',
+    'A clear definition and a shared vocabulary are the starting point.' ]},
+  { title:'Why it matters', body:[
+    'It directly affects outcomes that teams, customers, and leaders care about.',
+    'Early movers capture outsized advantage; laggards pay a catch-up cost.',
+    'Treating it as optional is becoming a competitive risk.' ]},
+  { title:'How it works', body:[
+    'Start with a clear objective and the constraints you must design within.',
+    'Break the work into stages, each with an owner and a measurable output.',
+    'Review results, learn, and iterate — momentum beats perfection.' ]},
+  { title:'Key benefits', body:[
+    'Greater clarity and faster, more confident decisions.',
+    'Less effort wasted on low-value work.',
+    'A shared story that aligns stakeholders around the same goal.' ]},
+  { title:'Common challenges', body:[
+    'Vague goals and scope creep that quietly expand the work.',
+    'Too many priorities competing for the same time and attention.',
+    'Measurement that lags behind the work itself.' ]},
+  { title:'Best practices', body:[
+    'Define success in one sentence before you start.',
+    'Make small bets, review often, and scale what works.',
+    'Document decisions so knowledge survives turnover.' ]},
+  { title:'What to measure', body:[
+    'Leading indicators: the inputs and early signals you control.',
+    'Lagging indicators: the outcomes that prove the effort paid off.',
+    'Guardrail metrics: the things you must not break along the way.' ]},
+  { title:'The road ahead', body:[
+    'Near term: lock the fundamentals and bank the quick wins.',
+    'Mid term: build capability and a repeatable, reliable process.',
+    'Long term: compound the advantage into category leadership.' ]},
+];
+
+const SLIDE_MARKER_RE = /^slide\s*\d*\s*[:.\-–|]\s*/i;
+const PART_MARKER_RE  = /^(?:part|section)\s+\d+\s*[:.\-–|]?\s*/i;
+const HEAD_MARKER_RE  = /^#{1,4}\s+/;
+const BULLET_RE       = /^(?:[-•*▪◦‣·]|\d+[.)]|[a-zA-Z][.)])\s+/;
+const isMarkerLine    = l => SLIDE_MARKER_RE.test(l) || PART_MARKER_RE.test(l) || HEAD_MARKER_RE.test(l);
+const stripMarker     = l => l.replace(SLIDE_MARKER_RE,'').replace(PART_MARKER_RE,'').replace(HEAD_MARKER_RE,'').trim();
+const stripBullet     = l => l.replace(BULLET_RE,'').trim();
+
+function parseGenInput(raw){
+  const lines = String(raw ?? '').split(/\r?\n/).map(l=>l.replace(/\r/g,'').trim()).filter(Boolean);
+  if(!lines.length) return null;
+
+  if(lines.some(isMarkerLine)){
+    const sections = [];
+    let cur = null;
+    for(const l of lines){
+      if(isMarkerLine(l)){
+        if(cur) sections.push(cur);
+        cur = { title: stripMarker(l) || ('Slide ' + (sections.length+1)), lines: [] };
+      } else {
+        if(!cur) cur = { title:'Overview', lines:[] };
+        cur.lines.push(stripBullet(l));
+      }
+    }
+    if(cur) sections.push(cur);
+    return sections.length ? { mode:'outline', sections } : null;
+  }
+
+  const bulletLines = lines.filter(l=>BULLET_RE.test(l));
+  if(bulletLines.length >= 2){
+    const titleLine = lines.find(l=>!BULLET_RE.test(l));
+    const points = bulletLines.map(stripBullet).filter(Boolean);
+    return { mode:'bullets', title: titleLine ? stripBullet(titleLine) : '', points };
+  }
+
+  return { mode:'free', text: lines.join(' ') };
+}
+
+function genSlidesFromOutline(sections){
+  const slides = [];
+  const first = sections[0] || { title:'Presentation', lines:[] };
+  const deckTitle = genClean(first.title) || 'Presentation';
+  const content = [];
+  if(first.lines && first.lines.length) content.push({ title: deckTitle, lines: first.lines.slice() });
+  for(let i=1;i<sections.length;i++) content.push(sections[i]);
+
+  slides.push({ ...newSlide('title'), title: deckTitle,
+    subtitle:'An outline brought to life — click any text to make it yours.' });
+
+  content.forEach(sec=>{
+    const lines = (sec.lines || []).map(genClean).filter(Boolean).slice(0,6);
+    const t = genClean(sec.title) || 'Key points';
+    if(lines.length >= 2)      slides.push({ ...newSlide('bullets'), title:t, bullets:lines });
+    else if(lines.length === 1) slides.push({ ...newSlide('title-text'), title:t, body:lines[0] });
+    else                        slides.push({ ...newSlide('section'), title:t });
+  });
+  return slides;
+}
+
+function genSlidesFromBullets(title, points, opts){
+  const slides = [];
+  const deckTitle = genClean(title) || genTopicLabel(points.join(' ')) || 'Presentation';
+  slides.push({ ...newSlide('title'), title: deckTitle, subtitle: genSubtitle(deckTitle) });
+
+  const names = ['Overview','Key points','In practice','What to know','Details that matter','Putting it together'];
+  const slots = Math.max(1, opts.count - 1 - (opts.summary ? 1 : 0));
+  const per = Math.max(3, Math.ceil(points.length / slots));
+  let idx = 0, n = 0;
+  while(idx < points.length){
+    slides.push({ ...newSlide('bullets'), title: n===0 ? 'Key points' : names[n % names.length],
+      bullets: points.slice(idx, idx+per).slice(0,6) });
+    idx += per; n++;
+  }
+  if(opts.summary){
+    slides.push({ ...newSlide('bullets'), title:'Takeaways', bullets:[
+      'The core message is clear and worth acting on.',
+      'Start small, measure honestly, and iterate quickly.',
+      'Align the team around one shared next step.' ]});
+  }
+  return slides;
+}
+
+function genSlidesFromPrompt(text, opts){
+  const slides = [];
+  const topic = genTopicLabel(text);
+  const kw = genKeywords(text, 4);
+  slides.push({ ...newSlide('title'), title: topic, subtitle: genSubtitle(text) });
+
+  const fixed = 1 + (opts.agenda?1:0) + (opts.quote?1:0) + (opts.summary?1:0) + 1;
+  const contentCount = Math.max(1, opts.count - fixed);
+  const seed = genHash(topic + '|' + text);
+  const picked = [];
+  for(let i=0;i<contentCount;i++){
+    const sec = GEN_SECTIONS[(seed + i) % GEN_SECTIONS.length];
+    const T = (i===0 && kw.length) ? genTitleCase(kw[0]) : 'this topic';
+    picked.push({ title: sec.title.replace(/\{T\}/g, T), T, body: sec.body, first: i===0 });
+  }
+
+  if(opts.agenda){
+    const items = picked.map(s=>s.title);
+    if(opts.quote) items.push('A quote to remember');
+    if(opts.summary) items.push('Takeaways & next steps');
+    slides.push({ ...newSlide('bullets'), title:'Agenda', bullets: items.slice(0,6) });
+  }
+
+  picked.forEach((sec,i)=>{
+    let bullets = sec.body.map(b=>b.replace(/\{T\}/g, sec.T));
+    if(sec.first && kw.length) bullets.unshift(`Key themes: ${kw.slice(0,3).map(genTitleCase).join(', ')}.`);
+    bullets = bullets.slice(0,5);
+    const last = i === picked.length-1;
+    if(last && picked.length >= 3 && bullets.length >= 4){
+      slides.push({ ...newSlide('two-col'), title: sec.title,
+        col1: bullets.slice(0,2).join('\n'), col2: bullets.slice(2,4).join('\n') });
+    } else {
+      slides.push({ ...newSlide('bullets'), title: sec.title, bullets });
+    }
+  });
+
+  if(opts.quote){
+    slides.push({ ...newSlide('quote'), quote:'“The best way to predict the future is to invent it.”', author:'— Alan Kay' });
+  }
+  if(opts.summary){
+    slides.push({ ...newSlide('bullets'), title:'Takeaways', bullets:[
+      `${topic} rewards clarity, small bets, and fast feedback.`,
+      'Align on one outcome before spreading into many initiatives.',
+      'Pick the next step, the owner, and a deadline — then start.' ]});
+  }
+  slides.push({ ...newSlide('section'), title:'Thank you' });
+  return slides;
+}
+
+function generateDeck(raw, opts){
+  const parsed = parseGenInput(raw);
+  if(!parsed) return null;
+  let slides, title;
+  if(parsed.mode === 'outline'){
+    slides = genSlidesFromOutline(parsed.sections);
+    title = genClean(parsed.sections[0].title);
+  } else if(parsed.mode === 'bullets'){
+    slides = genSlidesFromBullets(parsed.title, parsed.points, opts);
+    title = genClean(parsed.title) || genTopicLabel(parsed.points.join(' '));
+  } else {
+    slides = genSlidesFromPrompt(parsed.text, opts);
+    title = genTopicLabel(parsed.text);
+  }
+  if(!slides || !slides.length) return null;
+  return { title: title || 'Generated Presentation', theme: opts.theme || 'midnight', current:0, slides };
+}
+
+/* Generator modal wiring */
+function openGen(){
+  const sel = $('gen-theme');
+  if(!sel.options.length){
+    Object.entries(THEMES).forEach(([id,t])=>{
+      const o = document.createElement('option'); o.value = id; o.textContent = t.name; sel.appendChild(o);
+    });
+  }
+  sel.value = state.theme;
+  $('gen-overlay').classList.add('open');
+  setTimeout(()=>$('gen-input').focus(), 30);
+}
+function closeGen(){ $('gen-overlay').classList.remove('open'); }
+$('btn-generate').addEventListener('click', openGen);
+$('gen-close').addEventListener('click', closeGen);
+$('gen-overlay').addEventListener('click', e=>{ if(e.target === $('gen-overlay')) closeGen(); });
+$('gen-presets').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-count]'); if(!b) return;
+  $('gen-presets').querySelectorAll('button').forEach(x=>x.classList.toggle('active', x===b));
+});
+$('gen-go').addEventListener('click', ()=>{
+  const raw = $('gen-input').value.trim();
+  if(!raw){ toast('Describe a topic or paste an outline first'); $('gen-input').focus(); return; }
+  const btn = $('gen-go');
+  btn.classList.add('busy'); btn.textContent = 'Building your deck…';
+  const opts = {
+    count: +($('gen-presets').querySelector('button.active')?.dataset.count || 8),
+    theme: $('gen-theme').value,
+    agenda: $('gen-agenda').checked,
+    quote: $('gen-quote').checked,
+    summary: $('gen-summary').checked,
+  };
+  setTimeout(()=>{
+    const deck = generateDeck(raw, opts);
+    btn.classList.remove('busy'); btn.textContent = 'Generate deck';
+    if(!deck){ toast('Could not build a deck from that input'); return; }
+    commit(true);
+    state = deck;
+    save(); renderAll();
+    closeGen();
+    toast(`Generated ${deck.slides.length} slides — edit any text to make it yours`);
+  }, 700);
 });
 
 /* ============================== Misc ============================== */
